@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dynamic JSON Inspector</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--muted:#94a3b8;--accent:#60a5fa}
+    *{box-sizing:border-box}
+    body{font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;margin:16px;background:#f6f8fb;color:#0b1220}
+    .wrap{max-width:1100px;margin:0 auto}
+    h1{font-size:20px;margin:0 0 12px}
+    .grid{display:grid;grid-template-columns:1fr 420px;gap:16px}
+    .card{background:white;border-radius:10px;padding:14px;box-shadow:0 6px 18px rgba(16,24,40,0.06)}
+    label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+    input[type=text], textarea, select{width:100%;padding:10px;border:1px solid #e6edf3;border-radius:8px;font-family:monospace;font-size:13px}
+    textarea{min-height:120px;resize:vertical}
+    .row{display:flex;gap:8px}
+    .btn{background:var(--accent);color:white;padding:10px 12px;border-radius:8px;border:none;cursor:pointer}
+    .btn-ghost{background:transparent;border:1px solid #e6edf3;color:#0b1220}
+    .meta{font-size:13px;color:#475569;margin-top:8px}
+    .small{font-size:12px;color:var(--muted)}
+    .result-area{margin-top:12px}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th, td{border:1px solid #eef2f6;padding:8px;text-align:left}
+    th{background:#fbfdff}
+    pre{white-space:pre-wrap;word-wrap:break-word}
+    .toolbar{display:flex;gap:8px;align-items:center}
+    .copy-btn{cursor:pointer;border:none;background:#eef2ff;padding:6px;border-radius:6px}
+    .status-success{color:green;font-weight:600}
+    .status-error{color:#e11d48;font-weight:600}
+    .flex{display:flex;gap:8px;align-items:center}
+    .pill{background:#f1f5f9;padding:6px 8px;border-radius:999px;font-size:12px}
+    .headers{font-family:monospace;font-size:12px;background:#fbfcfe;padding:10px;border-radius:8px}
+    .muted{color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Dynamic JSON Inspector — Request & Response Explorer</h1>
+    <div class="grid">
+      <div class="card">
+        <label>Endpoint (editable)</label>
+        <input id="endpoint" type="text" value="http://127.0.0.1:8002/api/v1/query/ask" />
+
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <div style="flex:1">
+            <label>HTTP Method</label>
+            <select id="method"><option>POST</option><option>GET</option><option>PUT</option><option>DELETE</option></select>
+          </div>
+          <div style="width:140px">
+            <label>Content-Type</label>
+            <select id="contentType"><option>application/json</option><option>application/x-www-form-urlencoded</option></select>
+          </div>
+        </div>
+
+        <label style="margin-top:10px">Headers (JSON) — editable</label>
+        <textarea id="headers" rows="3">{
+  "accept": "application/json",
+  "Content-Type": "application/json"
+}</textarea>
+
+        <label style="margin-top:10px">Request Body (JSON) — editable</label>
+        <textarea id="body">{
+  "organisation_id": "1",
+  "database_id": 1,
+  "user_query": "Show me top 10 selling products for last 5 years",
+  "model_key": "gpt-4o",
+  "use_memory": false,
+  "session_id": "session_002",
+  "request_id": "request_002",
+  "debug_prompt_trace": true
+}</textarea>
+
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button id="send" class="btn">Send Request</button>
+          <button id="loadCurl" class="btn-ghost">Load cURL</button>
+          <button id="clear" class="btn-ghost">Clear Response</button>
+        </div>
+
+        <div class="meta">
+          <span class="pill">Time: <span id="timing">—</span></span>
+          <span style="margin-left:12px" class="pill">Status: <span id="status">—</span></span>
+          <span style="margin-left:12px" class="pill">Rows: <span id="rows">—</span></span>
+        </div>
+
+        <div class="result-area" id="resultArea"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <label>Raw Response (pretty JSON)</label>
+            <div class="small muted">Copy / download / inspect</div>
+          </div>
+          <div class="toolbar">
+            <button id="copyRaw" class="copy-btn" title="Copy raw JSON">Copy</button>
+            <button id="downloadRaw" class="copy-btn" title="Download JSON">Download</button>
+            <label style="font-size:12px;margin-left:6px">View:</label>
+            <select id="viewMode"><option value="auto">Auto</option><option value="raw">Raw</option><option value="table">Table</option></select>
+          </div>
+        </div>
+
+        <div style="margin-top:10px">
+          <textarea id="raw" rows="18" readonly placeholder="Response will appear here..."></textarea>
+        </div>
+
+        <div style="margin-top:12px">
+          <label class="small muted">Response Headers</label>
+          <pre id="respHeaders" class="headers">—</pre>
+        </div>
+
+      </div>
+    </div>
+
+    <div style="margin-top:18px;font-size:13px;color:#334155">
+      Tips: Edit the endpoint, headers and body. Click <strong>Load cURL</strong> to populate fields from the example cURL. Use <strong>View: Table</strong> to force a table view. The app will automatically build a table when the response contains <code>resultSet.rows</code> or when the response is an array of objects.
+    </div>
+  </div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const endpoint = $('endpoint');
+  const headersInput = $('headers');
+  const bodyInput = $('body');
+  const sendBtn = $('send');
+  const rawArea = $('raw');
+  const statusPill = $('status');
+  const timing = $('timing');
+  const rowsPill = $('rows');
+  const resultArea = $('resultArea');
+  const copyRaw = $('copyRaw');
+  const downloadRaw = $('downloadRaw');
+  const respHeaders = $('respHeaders');
+  const viewMode = $('viewMode');
+  const loadCurl = $('loadCurl');
+  const clearBtn = $('clear');
+
+  function safeParseJSON(str){
+    try{ return JSON.parse(str); }catch(e){ return null; }
+  }
+
+  function pretty(obj){ try{ return JSON.stringify(obj,null,2);}catch(e){ return String(obj); } }
+
+  function makeTableFromRows(columns, rows){
+    const tbl = document.createElement('table');
+    const thead = document.createElement('thead');
+    const thRow = document.createElement('tr');
+    // if columns provided, use that order/labels
+    if(columns && columns.length){
+      columns.forEach(c=>{ const th = document.createElement('th'); th.textContent = c.name || c.key || c; thRow.appendChild(th); });
+    } else {
+      // derive from rows keys union
+      const keys = Array.from(rows.reduce((s,r)=>{ Object.keys(r||{}).forEach(k=>s.add(k)); return s; }, new Set()));
+      keys.forEach(k=>{ const th=document.createElement('th'); th.textContent=k; thRow.appendChild(th); });
+    }
+    thead.appendChild(thRow);
+    tbl.appendChild(thead);
+    const tbody = document.createElement('tbody');
+    rows.forEach(r=>{
+      const tr = document.createElement('tr');
+      if(columns && columns.length){
+        columns.forEach(c=>{ const td=document.createElement('td'); let v = r[c.key] ?? r[c.name] ?? '' ; td.textContent = (v===null||v===undefined)?'':v; tr.appendChild(td); });
+      } else {
+        const keys = Array.from(rows.reduce((s,r)=>{ Object.keys(r||{}).forEach(k=>s.add(k)); return s; }, new Set()));
+        keys.forEach(k=>{ const td=document.createElement('td'); td.textContent = r[k] ?? ''; tr.appendChild(td); });
+      }
+      tbody.appendChild(tr);
+    });
+    tbl.appendChild(tbody);
+    return tbl;
+  }
+
+  function renderStructured(responseObj){
+    resultArea.innerHTML = '';
+    if(!responseObj){ resultArea.textContent = 'No structured view available.'; return; }
+
+    // If response has resultSet.rows -> build table using columns
+    if(responseObj.resultSet && Array.isArray(responseObj.resultSet.rows)){
+      const h = document.createElement('div'); h.innerHTML = '<strong>Result Set</strong>';
+      resultArea.appendChild(h);
+      const table = makeTableFromRows(responseObj.resultSet.columns || [], responseObj.resultSet.rows || []);
+      resultArea.appendChild(table);
+      rowsPill.textContent = (responseObj.total_rows !== undefined) ? responseObj.total_rows : (responseObj.resultSet.rows.length);
+      return;
+    }
+
+    // If response is array
+    if(Array.isArray(responseObj)){
+      resultArea.appendChild(makeTableFromRows(null, responseObj));
+      rowsPill.textContent = responseObj.length;
+      return;
+    }
+
+    // If response has a top-level array value (try common keys)
+    const maybeArray = Object.keys(responseObj).find(k=>Array.isArray(responseObj[k]));
+    if(maybeArray){
+      const arr = responseObj[maybeArray];
+      resultArea.appendChild(document.createElement('div')).textContent = 'Detected array at key: ' + maybeArray;
+      resultArea.appendChild(makeTableFromRows(null, arr));
+      rowsPill.textContent = arr.length;
+      return;
+    }
+
+    // Otherwise render key/value pairs
+    const table = document.createElement('table');
+    const tbody = document.createElement('tbody');
+    Object.keys(responseObj).forEach(k=>{
+      const tr = document.createElement('tr');
+      const tdK = document.createElement('th'); tdK.textContent = k; tdK.style.width='30%';
+      const tdV = document.createElement('td');
+      const v = responseObj[k];
+      if(typeof v === 'object') tdV.innerHTML = '<pre style="margin:0">'+escapeHtml(pretty(v))+'</pre>';
+      else tdV.textContent = String(v);
+      tr.appendChild(tdK); tr.appendChild(tdV); tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    resultArea.appendChild(table);
+  }
+
+  function escapeHtml(s){ return s.replace(/&/g, '&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  async function send(){
+    resultArea.innerHTML = '';
+    rawArea.value = '';
+    respHeaders.textContent = '—';
+    rowsPill.textContent = '—';
+    statusPill.textContent = '—';
+    timing.textContent = '—';
+
+    const url = endpoint.value.trim();
+    const method = $('method').value;
+    const ct = $('contentType').value;
+
+    let hdrs = safeParseJSON(headersInput.value) || {};
+    // ensure content-type set
+    hdrs['Content-Type'] = hdrs['Content-Type'] || ct;
+
+    let bodyText = bodyInput.value;
+    let bodyObj = null;
+    if(method !== 'GET' && method !== 'DELETE'){
+      bodyObj = safeParseJSON(bodyText);
+      if(bodyObj === null){
+        alert('Request body is not valid JSON.');
+        return;
+      }
+    }
+
+    // prepare fetch options
+    const opts = { method, headers: hdrs };
+    if(bodyObj !== null) opts.body = JSON.stringify(bodyObj);
+
+    const t0 = performance.now();
+    let res, text;
+    try{
+      res = await fetch(url, opts);
+      text = await res.text();
+    }catch(err){
+      const t1 = (performance.now()-t0).toFixed(2) + ' ms';
+      timing.textContent = t1;
+      statusPill.innerHTML = '<span class="status-error">Network Error</span>';
+      rawArea.value = String(err);
+      return;
+    }
+    const t1 = (performance.now()-t0).toFixed(2) + ' ms';
+    timing.textContent = t1;
+
+    // show headers
+    try{
+      const headerObj = {};
+      for(const pair of res.headers.entries()) headerObj[pair[0]] = pair[1];
+      respHeaders.textContent = pretty(headerObj);
+    }catch(e){ respHeaders.textContent = String(e); }
+
+    // try parse JSON
+    let parsed = null;
+    try{ parsed = JSON.parse(text); }catch(e){ parsed = null; }
+
+    rawArea.value = parsed ? pretty(parsed) : text;
+
+    if(res.ok){
+      statusPill.innerHTML = '<span class="status-success">' + res.status + ' OK</span>';
+    } else {
+      statusPill.innerHTML = '<span class="status-error">' + res.status + ' ' + res.statusText + '</span>';
+    }
+
+    // decide view
+    const vm = viewMode.value;
+    if(vm === 'raw'){
+      // only raw
+    } else if(vm === 'table'){
+      renderStructured(parsed || text);
+    } else { // auto
+      // if parsed and has resultSet.rows or is array -> structured
+      if(parsed && (parsed.resultSet && Array.isArray(parsed.resultSet.rows) || Array.isArray(parsed) || Object.keys(parsed||{}).some(k=>Array.isArray(parsed[k])))){
+        renderStructured(parsed);
+      } else if(parsed){
+        // render key-value
+        renderStructured(parsed);
+      }
+    }
+
+  }
+
+  sendBtn.addEventListener('click', send);
+
+  copyRaw.addEventListener('click', ()=>{ navigator.clipboard.writeText(rawArea.value).then(()=>{ copyRaw.textContent = 'Copied'; setTimeout(()=>copyRaw.textContent='Copy',800); }); });
+  downloadRaw.addEventListener('click', ()=>{
+    const blob = new Blob([rawArea.value], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'response.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  });
+
+  loadCurl.addEventListener('click', ()=>{
+    // populate fields from the sample cURL provided by the user
+    endpoint.value = 'http://127.0.0.1:8002/api/v1/query/ask';
+    $('method').value = 'POST';
+    headersInput.value = JSON.stringify({accept:'application/json','Content-Type':'application/json'},null,2);
+    bodyInput.value = `{
+  "organisation_id": "1",
+  "database_id": 1,
+  "user_query": "Show me top 10 selling products for last 5 years",
+  "model_key": "gpt-4o",
+  "use_memory": false,
+  "session_id": "session_002",
+  "request_id": "request_002",
+  "debug_prompt_trace": true
+}`;
+  });
+
+  clearBtn.addEventListener('click', ()=>{ rawArea.value=''; resultArea.innerHTML=''; respHeaders.textContent='—'; timing.textContent='—'; statusPill.textContent='—'; rowsPill.textContent='—'; });
+
+  // allow clicking an individual table cell to copy value
+  document.addEventListener('click', (e)=>{
+    const el = e.target;
+    if(el.tagName === 'TD' || el.tagName === 'TH'){
+      const txt = el.textContent || '';
+      if(!txt) return;
+      navigator.clipboard.writeText(txt).then(()=>{
+        const old = el.style.outline;
+        el.style.outline = '2px solid rgba(96,165,250,0.6)';
+        setTimeout(()=> el.style.outline = old, 700);
+      });
+    }
+  });
+
+  // initialize
+  loadCurl.click();
+</script>
+</body>
+</html>
