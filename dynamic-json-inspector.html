@@ -4,124 +4,291 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Dynamic JSON Inspector</title>
+
+  <!-- Modernized, layered theme + responsive layout -->
   <style>
     :root{
-      --bg:#f6f8fb;--panel:#ffffff;--muted:#64748b;--accent:#2563eb;--accent-2:#7c3aed;--glass:rgba(15,23,42,0.04);
-      --focus: #e6f0ff;--success:#16a34a;--danger:#ef4444;--card-soft:#f8fafc;
+      --bg: #f6f9fb;
+      --panel: #ffffff;
+      --muted: #526067;
+      --text: #0f1724;
+      --accent: #2563eb;
+      --accent-600: #1d4ed8;
+      --glass: rgba(16,24,40,0.04);
+      --border: #e6edf3;
+      --success: #16a34a;
+      --danger: #ef4444;
+      --focus: rgba(37,99,235,0.12);
+      --card-elev: 0 8px 30px rgba(12,20,40,0.04);
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Courier New", monospace;
     }
+
     [data-theme='dark']{
-      --bg:#081026;--panel:#071027;--muted:#9aa7bd;--accent:#60a5fa;--accent-2:#9f7aea;--glass:rgba(255,255,255,0.03);
-      --focus: rgba(96,165,250,0.07);--success:#34d399;--danger:#fb7185;--card-soft:#07172a;
+      --bg: linear-gradient(180deg,#041028 0%, #07172a 100%);
+      --panel: #07172a;
+      --muted: #98a6bb;
+      --text: #e6eef8;
+      --accent: #60a5fa;
+      --accent-600: #3b82f6;
+      --glass: rgba(255,255,255,0.02);
+      --border: rgba(255,255,255,0.06);
+      --card-elev: 0 8px 30px rgba(2,6,23,0.6);
+      --focus: rgba(96,165,250,0.12);
     }
+
+    /* Reset & base */
     *{box-sizing:border-box}
     html,body{height:100%}
-    body{font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;margin:0;background:linear-gradient(180deg,var(--bg), #ffffff 60%);color:var(--panel);padding:18px}
-    .wrap{max-width:1100px;margin:0 auto}
-    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
-    h1{font-size:18px;margin:0;color:var(--panel)}
-    .subtitle{font-size:13px;color:var(--muted)}
+    body{
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      padding:20px;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      line-height:1.35;
+      transition:background .25s ease,color .25s ease;
+    }
 
-    .topbar{display:flex;gap:10px;align-items:center}
-    .btn{background:var(--accent);color:white;padding:8px 12px;border-radius:10px;border:none;cursor:pointer;font-weight:600}
-    .ghost{background:transparent;border:1px solid rgba(0,0,0,0.08);color:var(--panel);padding:8px;border-radius:10px}
-    .card{background:var(--card-soft);border-radius:12px;padding:14px;box-shadow:0 6px 20px var(--glass)}
+    .wrap{max-width:1200px;margin:0 auto}
 
-    .grid{display:grid;grid-template-columns:1fr 420px;gap:16px}
-    @media (max-width:920px){ .grid{grid-template-columns:1fr} }
+    /* Header */
+    header{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom:18px;
+    }
+    .brand{
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+    .logo{
+      width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-600));
+      display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:16px;box-shadow:0 6px 18px rgba(37,99,235,0.18);
+    }
+    h1{font-size:18px;margin:0}
+    .subtitle{font-size:13px;color:var(--muted);margin-top:2px}
 
-    label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
-    input[type=text], textarea, select{width:100%;padding:10px;border:1px solid rgba(0,0,0,0.06);border-radius:10px;font-family:monospace;font-size:13px;background:transparent;color:var(--panel)}
+    .topbar{display:flex;gap:8px;align-items:center}
+
+    /* Buttons */
+    .btn{
+      background:var(--accent);
+      color:#fff;
+      padding:9px 14px;
+      border-radius:10px;
+      border:none;
+      cursor:pointer;
+      font-weight:700;
+      font-size:13px;
+      box-shadow:0 6px 18px rgba(37,99,235,0.08);
+      transition:transform .12s ease, box-shadow .12s ease;
+    }
+    .btn:active{transform:translateY(1px)}
+    .ghost{
+      background:transparent;
+      border:1px solid var(--border);
+      color:var(--text);
+      padding:8px 10px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:600;
+      font-size:13px;
+      transition:background .12s ease, color .12s ease;
+    }
+    .ghost:hover{background:var(--glass)}
+
+    /* layout */
+    .grid{
+      display:grid;
+      grid-template-columns:1fr 360px;
+      gap:18px;
+      align-items:start;
+    }
+    @media (max-width:1024px){ .grid{grid-template-columns:1fr 340px} }
+    @media (max-width:860px){ .grid{grid-template-columns:1fr} }
+
+    .card{
+      background:var(--panel);
+      border-radius:var(--radius);
+      padding:16px;
+      border:1px solid var(--border);
+      box-shadow:var(--card-elev);
+      transition:box-shadow .18s ease, transform .12s ease;
+    }
+
+    /* Form controls */
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type=text], textarea, select{
+      width:100%;
+      padding:10px 12px;
+      border:1px solid var(--border);
+      border-radius:10px;
+      font-family:var(--mono);
+      font-size:13px;
+      background:transparent;
+      color:var(--text);
+      transition:border-color .12s ease, box-shadow .12s ease;
+      -webkit-appearance:none;
+      -moz-appearance:none;
+      appearance:none;
+    }
+    /* Ensure dropdown options visible in dark mode */
+    select, select option {
+      background:var(--panel);
+      color:var(--text);
+    }
+
+    input[type=text]:focus, textarea:focus, select:focus{
+      outline:none;
+      box-shadow:0 6px 18px var(--glass);
+      border-color:var(--accent-600);
+    }
     textarea{min-height:120px;resize:vertical}
-    .row{display:flex;gap:8px}
-    .meta{font-size:13px;color:var(--muted);margin-top:10px;display:flex;gap:10px;flex-wrap:wrap}
-    .small{font-size:12px;color:var(--muted)}
-    .result-area{margin-top:12px}
 
+    /* Builder area */
+    .builder{display:flex;flex-direction:column;gap:12px}
+    .row{display:flex;gap:12px}
+    .row .col{flex:1}
+    .row .w120{width:120px}
+    @media (max-width:860px){ .row{flex-direction:column} .row .w120{width:100%} }
+
+    .file-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .small{font-size:13px;color:var(--muted)}
+
+    /* result/meta */
+    .meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+    .pill{
+      background:transparent;
+      padding:8px 10px;
+      border-radius:999px;
+      font-size:13px;
+      border:1px solid var(--border);
+      color:var(--muted);
+    }
+
+    .panel-muted{background:transparent;padding:12px;border-radius:10px;border:1px solid var(--border)}
+    .summary{display:flex;gap:12px;flex-wrap:wrap}
+    .stat{background:transparent;padding:8px;border-radius:10px;border:1px solid var(--border);min-width:110px;color:var(--muted);font-size:13px}
+
+    /* Tabs */
+    .tabs{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+    .tab{
+      padding:8px 12px;border-radius:999px;background:transparent;border:1px solid transparent;color:var(--muted);cursor:pointer;font-weight:700;
+    }
+    .tab.active{background:var(--focus);color:var(--accent-600);border-color:transparent;box-shadow:inset 0 -2px 0 rgba(0,0,0,0.02)}
+
+    /* result area */
+    .result-area{margin-top:12px;min-height:120px}
     table{width:100%;border-collapse:collapse;font-size:13px;background:transparent}
-    th, td{border:1px solid rgba(0,0,0,0.06);padding:8px;text-align:left;background:transparent;color:var(--panel)}
-    th{background:rgba(255,255,255,0.03);font-weight:700}
-    pre{white-space:pre-wrap;word-wrap:break-word;margin:0;font-family:monospace}
+    th, td{border:1px solid var(--border);padding:8px;text-align:left;background:transparent;color:var(--text);font-size:13px}
+    th{font-weight:700}
+    pre{white-space:pre-wrap;word-wrap:break-word;margin:0;font-family:var(--mono);color:var(--text)}
+    .headers{font-family:var(--mono);font-size:13px;background:transparent;padding:10px;border-radius:10px;color:var(--text);border:1px solid var(--border)}
 
-    .toolbar{display:flex;gap:8px;align-items:center}
+    .jtree{font-family:var(--mono);font-size:13px;color:var(--text)}
+    details{margin:6px 0;padding:8px;border-radius:8px}
+    details[open]{background:var(--glass)}
+
+    /* right panel */
+    aside .toolbar{display:flex;gap:8px;align-items:center}
     .copy-btn{cursor:pointer;border:none;background:transparent;padding:6px;border-radius:8px;color:var(--muted)}
+    .copy-icon{font-size:13px;padding:6px;border-radius:8px;border:1px solid var(--border);cursor:pointer;background:transparent}
     .status-success{color:var(--success);font-weight:700}
     .status-error{color:var(--danger);font-weight:700}
-    .flex{display:flex;gap:8px;align-items:center}
 
-    .pill{background:transparent;padding:6px 10px;border-radius:999px;font-size:12px;border:1px solid rgba(0,0,0,0.04);color:var(--muted)}
-    .headers{font-family:monospace;font-size:12px;background:transparent;padding:10px;border-radius:8px}
+    /* hidden secret button (kept visually hidden but accessible) */
+    #secretIPBtn{
+      position:fixed;
+      left:10px;
+      bottom:10px;
+      width:18px;height:18px;border-radius:9px;
+      opacity:0.01;border:none;background:transparent;z-index:9999;cursor:pointer;
+    }
+    /* IP panel */
+    #ipPanel{
+      display:none;
+      position:fixed;
+      right:18px;bottom:18px;
+      width:360px;max-width:calc(100% - 36px);
+      background:var(--panel);
+      border-radius:12px;padding:14px;border:1px solid var(--border);
+      box-shadow:0 10px 40px rgba(2,6,23,0.2);z-index:10000;
+    }
+    #ipPanel .actions{display:flex;gap:8px;align-items:center}
 
-    /* result tabs */
-    .tabs{display:flex;gap:8px;margin-bottom:10px}
-    .tab{padding:8px 10px;border-radius:8px;background:transparent;border:1px solid transparent;color:var(--muted);cursor:pointer}
-    .tab.active{background:var(--focus);color:var(--panel);border-color:rgba(0,0,0,0.06)}
+    /* footer */
+    footer{margin-top:18px;color:var(--muted);font-size:13px}
 
-    /* JSON tree */
-    .jtree{font-family:monospace;font-size:13px;color:var(--panel)}
-    details{margin:4px 0;padding:6px;border-radius:6px}
-    details[open]{background:rgba(0,0,0,0.02)}
-
-    /* responsive tweaks */
-    .controls{display:flex;gap:8px;align-items:center}
+    /* tiny helpers */
     .muted{color:var(--muted)}
+    .mono{font-family:var(--mono)}
+    .accent-text{color:var(--accent-600);font-weight:700}
 
-    /* focus / layers */
-    .panel-accent{background:linear-gradient(90deg, rgba(96,165,250,0.06), rgba(124,58,237,0.04));padding:10px;border-radius:10px}
+    /* ensure contrast on focus */
+    button:focus, input:focus, select:focus, textarea:focus { box-shadow: 0 8px 30px var(--glass), 0 0 0 3px var(--focus); border-color:var(--accent-600); }
 
-    .summary{display:flex;gap:12px;flex-wrap:wrap}
-    .stat{background:transparent;padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.04);min-width:120px}
-
-    .file-row{display:flex;gap:8px;align-items:center}
-    .copy-icon{font-size:12px;padding:6px;border-radius:6px;border:1px solid rgba(0,0,0,0.06);cursor:pointer;background:transparent}
-
+    .unsupported{
+      padding:12px;border-radius:8px;border:1px dashed var(--border);background:transparent;color:var(--muted);
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <div class="wrap" role="application">
     <header>
-      <div>
-        <h1>Dynamic JSON Inspector</h1>
-        <div class="subtitle">Visually inspect API responses — table, tree, key/value or raw. Mobile-friendly & theme-aware.</div>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">JS</div>
+        <div>
+          <h1>Dynamic JSON Inspector</h1>
+          <div class="subtitle">Visually inspect API responses — table, tree, key/value or raw.</div>
+        </div>
       </div>
 
-      <div class="topbar">
-        <button id="themeToggle" class="ghost" title="Toggle theme">Theme</button>
-        <button id="downloadRawTop" class="btn">Download Response</button>
+      <div class="topbar" aria-hidden="false">
+        <button id="themeToggle" class="ghost" title="Toggle theme (follows system by default)">Theme</button>
+        <button id="downloadRawTop" class="btn" title="Download last response">Download</button>
       </div>
     </header>
 
-    <main class="grid">
+    <main class="grid" aria-live="polite">
       <!-- left: request builder + results -->
-      <section class="card" style="display:flex;flex-direction:column;gap:10px">
-        <div style="display:flex;gap:10px;align-items:center;justify-content:space-between">
+      <section class="card builder" aria-labelledby="builderHeading" style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
           <div style="flex:1">
-            <label>Endpoint</label>
+            <label for="endpoint">Endpoint</label>
             <input id="endpoint" type="text" value="http://127.0.0.1:8002/api/v1/query/ask" />
           </div>
-          <div style="width:120px">
-            <label>Method</label>
-            <select id="method"><option>POST</option><option>GET</option><option>PUT</option><option>DELETE</option></select>
+
+          <div style="width:140px">
+            <label for="method">Method</label>
+            <select id="method" aria-label="HTTP method"><option>POST</option><option>GET</option><option>PUT</option><option>DELETE</option></select>
           </div>
         </div>
 
-        <div style="display:flex;gap:8px">
-          <div style="flex:1">
-            <label>Headers (JSON)</label>
+        <div class="row">
+          <div class="col">
+            <label for="headers">Headers (JSON)</label>
             <textarea id="headers" rows="3">{
   "accept": "application/json",
   "Content-Type": "application/json"
 }</textarea>
           </div>
-          <div style="width:160px">
-            <label>Content-Type</label>
+
+          <div class="w120">
+            <label for="contentType">Content-Type</label>
             <select id="contentType"><option>application/json</option><option>multipart/form-data</option><option>text/plain</option><option>application/x-www-form-urlencoded</option></select>
             <div style="margin-top:8px" class="small muted">Enable file upload below if needed</div>
           </div>
         </div>
 
         <div>
-          <label>Request Body (editable)</label>
-          <textarea id="body">{
+          <label for="body">Request Body (editable)</label>
+          <textarea id="body" aria-label="Request body">{ 
   "organisation_id": "1",
   "database_id": 1,
   "user_query": "Show me top 10 selling products for last 5 years",
@@ -136,70 +303,108 @@
         <div class="file-row">
           <input type="checkbox" id="enableFile" /> <label for="enableFile" class="small">Load file into body (optional)</label>
           <input id="fileInput" type="file" accept=".json,.txt" style="display:none" />
-          <button id="send" class="btn">Send</button>
-          <button id="loadCurl" class="ghost">Load cURL</button>
-          <button id="clear" class="ghost">Clear</button>
-          <button id="copyRequest" class="copy-icon" title="Copy request body">Copy</button>
+          <div style="display:flex;gap:8px;margin-left:auto">
+            <button id="send" class="btn">Send</button>
+            <button id="loadCurl" class="ghost">Load cURL</button>
+            <button id="clear" class="ghost">Clear</button>
+            <button id="copyRequest" class="copy-icon" title="Copy request body">Copy</button>
+          </div>
         </div>
 
-        <div class="meta">
+        <div class="meta" aria-hidden="false">
           <div class="pill">Time: <strong id="timing">—</strong></div>
           <div class="pill">Status: <strong id="status">—</strong></div>
           <div class="pill">Rows: <strong id="rows">—</strong></div>
         </div>
 
-        <div class="panel-accent card" style="margin-top:6px">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <div>
-              <div class="small muted">Result View</div>
-              <div class="tabs" id="viewTabs">
-                <button class="tab active" data-view="auto">Auto</button>
-                <button class="tab" data-view="table">Table</button>
-                <button class="tab" data-view="tree">Tree</button>
-                <button class="tab" data-view="kv">Key/Value</button>
-                <button class="tab" data-view="raw">Raw</button>
+        <div class="card panel-muted" style="margin-top:6px">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+            <div style="flex:1">
+              <div class="small">Result View</div>
+              <div class="tabs" id="viewTabs" role="tablist" aria-label="Result view tabs">
+                <button class="tab active" data-view="auto" role="tab" aria-selected="true">Auto</button>
+                <button class="tab" data-view="table" role="tab">Table</button>
+                <button class="tab" data-view="tree" role="tab">Tree</button>
+                <button class="tab" data-view="kv" role="tab">Key/Value</button>
+                <button class="tab" data-view="raw" role="tab">Raw</button>
               </div>
             </div>
-            <div class="summary">
+
+            <div class="summary" aria-hidden="false">
               <div class="stat">Size: <span id="size">—</span></div>
               <div class="stat">Keys: <span id="keyCount">—</span></div>
               <div class="stat">Arrays: <span id="arrayCount">—</span></div>
             </div>
           </div>
 
-          <div id="resultArea" class="result-area"></div>
+          <div id="resultArea" class="result-area" aria-live="polite"></div>
         </div>
       </section>
 
       <!-- right: raw + headers -->
-      <aside class="card">
+      <aside class="card" aria-labelledby="rawHeading">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <div>
             <label>Raw Response (pretty JSON)</label>
             <div class="small muted">Copy / download / inspect</div>
           </div>
+
           <div class="toolbar">
             <button id="copyRaw" class="copy-btn" title="Copy raw JSON">Copy</button>
             <button id="downloadRaw" class="copy-btn" title="Download JSON">Download</button>
-            <select id="viewMode"><option value="auto">Auto</option><option value="raw">Raw</option><option value="table">Table</option></select>
+            <select id="viewMode" aria-label="Quick view mode">
+              <option value="auto">Auto</option>
+              <option value="raw">Raw</option>
+              <option value="table">Table</option>
+            </select>
           </div>
         </div>
 
         <div style="margin-top:10px">
-          <textarea id="raw" rows="18" readonly placeholder="Response will appear here..."></textarea>
+          <textarea id="raw" rows="18" readonly placeholder="Response will appear here..." aria-live="polite"></textarea>
         </div>
 
         <div style="margin-top:12px">
-          <label class="small muted">Response Headers</label>
+          <label class="small">Response Headers</label>
           <pre id="respHeaders" class="headers">—</pre>
         </div>
       </aside>
     </main>
 
-    <footer style="margin-top:18px;color:var(--muted);font-size:13px">Tip: Click any table cell to copy; use Tree view to explore deeply nested JSON. Theme follows system by default.</footer>
+    <footer>Tip: Click any table cell to copy; use Tree view to explore nested JSON. Theme follows system by default. Press <kbd>Ctrl+Shift+I</kbd> to reveal the hidden IP panel.</footer>
+  </div>
+
+  <!-- hidden secret button: click to reveal IP panel (kept visually hidden) -->
+  <button id="secretIPBtn" aria-hidden="true" title="(secret)"></button>
+
+  <!-- IP panel (hidden by default) -->
+  <div id="ipPanel" role="dialog" aria-hidden="true" aria-label="IP addresses (hidden)">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong>IP Addresses (hidden)</strong>
+      <div class="actions">
+        <button id="copyIPs" class="copy-icon" title="Copy IPs">Copy</button>
+        <button id="closeIP" class="ghost">Close</button>
+      </div>
+    </div>
+    <div style="margin-top:8px">
+      <div class="small muted">Public IP</div>
+      <div id="publicIP" class="mono" style="margin-top:4px">—</div>
+
+      <div class="small muted" style="margin-top:8px">Local / Private IPs</div>
+      <div id="localIPs" class="mono" style="margin-top:4px">—</div>
+
+      <div class="small muted" style="margin-top:8px">Notes: local IP discovery uses WebRTC and may be blocked by the browser (mDNS). If private IPs are not shown, your browser disallows them.</div>
+    </div>
   </div>
 
 <script>
+  /* -- Preserved original IDs and behaviour. --
+     Enhancements:
+       - dropdown colors for dark mode
+       - robust result view handling: auto-select best view on response, allow user toggles,
+         show "unsupported" message when user picks an unsupported view.
+  */
+
   const doc = document.documentElement;
   const $ = id => document.getElementById(id);
 
@@ -232,14 +437,24 @@
   const copyRequest = $('copyRequest');
   const downloadRawTop = $('downloadRawTop');
 
-  const viewTabs = document.getElementById('viewTabs');
-  let activeView = 'auto';
-  viewTabs.addEventListener('click', (e)=>{
-    const btn = e.target.closest('button'); if(!btn) return;
-    [...viewTabs.querySelectorAll('.tab')].forEach(t=>t.classList.remove('active'));
-    btn.classList.add('active'); activeView = btn.dataset.view; renderMode();
-  });
+  const secretIPBtn = $('secretIPBtn');
+  const ipPanel = $('ipPanel');
+  const publicIPEl = $('publicIP');
+  const localIPsEl = $('localIPs');
+  const copyIPsBtn = $('copyIPs');
+  const closeIP = $('closeIP');
 
+  const viewTabs = document.getElementById('viewTabs');
+
+  // Keep a canonical last-parsed object or raw text and which view was auto-picked last response.
+  window._lastParsed = null;     // object | array | null
+  window._lastRawText = '';      // raw response text
+  window._autoPickedView = 'auto'; // view chosen automatically on response
+
+  // possible views
+  const VIEWS = ['auto','table','tree','kv','raw'];
+
+  // util
   function safeParseJSON(str){ try{ return JSON.parse(str); }catch(e){ return null; } }
   function pretty(obj){ try{ return JSON.stringify(obj,null,2);}catch(e){ return String(obj); } }
   function bytesOf(s){ return new Blob([s]).size; }
@@ -251,7 +466,7 @@
     const txt = await f.text();
     bodyInput.value = txt;
     // if looks like json, set content-type
-    try{ JSON.parse(txt); document.querySelector('#contentType').value = 'application/json'; }catch(_){}
+    try{ JSON.parse(txt); document.querySelector('#contentType').value = 'application/json'; }catch(_){ }
   });
 
   // small utility to build table
@@ -324,29 +539,99 @@
     }); table.appendChild(tbody); resultArea.appendChild(table);
   }
 
-  function renderMode(parsed){
-    resultArea.innerHTML='';
-    if(!parsed){ resultArea.textContent='No response to render'; return; }
-    const vm = activeView || viewMode.value;
-    if(vm==='raw'){
-      resultArea.appendChild(document.createElement('pre')).textContent = pretty(parsed);
-    } else if(vm==='table'){
-      renderStructured(parsed);
-    } else if(vm==='tree'){
-      resultArea.appendChild(makeTree(parsed));
-    } else if(vm==='kv'){
-      renderStructured(parsed);
-    } else { // auto
-      // prefer table if rows or array
-      if(parsed.resultSet && Array.isArray(parsed.resultSet.rows) || Array.isArray(parsed) || Object.keys(parsed||{}).some(k=>Array.isArray(parsed[k]))) renderStructured(parsed);
-      else resultArea.appendChild(makeTree(parsed));
-    }
+  // determine supported views for a parsed response
+  function supportedViewsFor(parsed){
+    // parsed is object/array or null; if not object => only raw
+    if(parsed === null) return ['raw','auto'];
+    if(typeof parsed !== 'object') return ['raw','auto'];
+    // if array or contains arrays or resultSet -> table, tree, kv, raw, auto
+    if(Array.isArray(parsed)) return ['table','tree','kv','raw','auto'];
+    if(parsed.resultSet && Array.isArray(parsed.resultSet.rows)) return ['table','tree','kv','raw','auto'];
+    // object but no arrays -> tree/kv/raw
+    return ['tree','kv','raw','auto'];
   }
 
-  function renderMode(){ /* placeholder overwritten after fetch */ }
+  // choose best view automatically for a parsed response
+  function pickBestView(parsed){
+    if(parsed === null) return 'raw';
+    if(typeof parsed !== 'object') return 'raw';
+    if(Array.isArray(parsed)) return 'table';
+    if(parsed.resultSet && Array.isArray(parsed.resultSet.rows)) return 'table';
+    // fallback to tree
+    return 'tree';
+  }
 
+  // activate tab UI
+  function setActiveTab(view){
+    [...viewTabs.querySelectorAll('.tab')].forEach(t=>{
+      t.classList.toggle('active', t.dataset.view === view);
+    });
+  }
+
+  // render according to current activeView but use the last parsed content
+  let activeView = 'auto';
+  function renderModeFromLast(){
+    const parsed = window._lastParsed;
+    const rawText = window._lastRawText ?? '';
+
+    // if user selected auto, pick best view for this parsed
+    const useView = activeView === 'auto' ? pickBestView(parsed) : activeView;
+
+    // if view unsupported, show message with raw fallback
+    const supported = supportedViewsFor(parsed);
+    if(!supported.includes(useView)){
+      resultArea.innerHTML = '';
+      const box = document.createElement('div'); box.className='unsupported';
+      box.innerHTML = `<div><strong>Unsupported view:</strong> "${useView}" is not supported for this response.</div>`;
+      const btn = document.createElement('button'); btn.className='ghost'; btn.textContent='Show raw'; btn.style.marginTop='8px';
+      btn.addEventListener('click', ()=> { resultArea.innerHTML=''; resultArea.appendChild(document.createElement('pre')).textContent = rawText || (parsed ? pretty(parsed) : ''); });
+      box.appendChild(btn);
+      resultArea.appendChild(box);
+      return;
+    }
+
+    // render supported view
+    if(useView === 'raw'){
+      resultArea.innerHTML=''; resultArea.appendChild(document.createElement('pre')).textContent = parsed ? pretty(parsed) : rawText;
+      return;
+    }
+    if(useView === 'table'){
+      resultArea.innerHTML=''; renderStructured(parsed || []);
+      return;
+    }
+    if(useView === 'tree'){
+      resultArea.innerHTML=''; resultArea.appendChild(makeTree(parsed || {})); return;
+    }
+    if(useView === 'kv'){
+      resultArea.innerHTML=''; renderStructured(parsed || {}); return;
+    }
+    // default fallback
+    resultArea.innerHTML=''; resultArea.appendChild(makeTree(parsed || {}));
+  }
+
+  // tab clicking: respects supported views and shows unsupported message if needed
+  viewTabs.addEventListener('click', (e)=>{
+    const btn = e.target.closest('button'); if(!btn) return;
+    const requested = btn.dataset.view;
+    activeView = requested;
+    setActiveTab(requested);
+    // update quick select (right panel) to reflect user's choice (only if matches known values)
+    if(viewMode) { try { viewMode.value = requested; } catch(_){} }
+    renderModeFromLast();
+  });
+
+  // link viewMode (right-panel select) to same flow
+  viewMode.addEventListener('change', (e)=>{
+    const v = e.target.value;
+    if(!VIEWS.includes(v)) return;
+    activeView = v;
+    setActiveTab(v);
+    renderModeFromLast();
+  });
+
+  // Send request & on response: save parsed & auto-pick best view (but do not override if user toggled after)
   async function send(){
-    resultArea.innerHTML=''; rawArea.value=''; respHeaders.textContent='—'; rowsPill.textContent='—'; statusPill.textContent='—'; timing.textContent='—';
+    resultArea.innerHTML=''; rawArea.value=''; respHeaders.textContent='—'; rowsPill.textContent='—'; if(statusPill) statusPill.textContent='—'; timing.textContent='—';
     const url = endpoint.value.trim(); const method = $('method').value; const ct = $('contentType').value;
     let hdrs = safeParseJSON(headersInput.value) || {};
     hdrs['Content-Type'] = hdrs['Content-Type'] || ct;
@@ -362,7 +647,7 @@
     if(bodyObj !== null) opts.body = JSON.stringify(bodyObj); else if(method!=='GET' && method!=='DELETE' && bodyText) opts.body = bodyText;
 
     const t0 = performance.now(); let res, text;
-    try{ res = await fetch(url, opts); text = await res.text(); }catch(err){ const t1=(performance.now()-t0).toFixed(2)+' ms'; timing.textContent=t1; statusPill.innerHTML = '<span class="status-error">Network Error</span>'; rawArea.value = String(err); return; }
+    try{ res = await fetch(url, opts); text = await res.text(); }catch(err){ const t1=(performance.now()-t0).toFixed(2)+' ms'; timing.textContent=t1; if(statusPill) statusPill.innerHTML = '<span class="status-error">Network Error</span>'; rawArea.value = String(err); window._lastParsed = null; window._lastRawText = String(err); renderModeFromLast(); return; }
     const t1 = (performance.now()-t0).toFixed(2)+' ms'; timing.textContent=t1;
 
     // headers
@@ -377,15 +662,22 @@
     if(parsed){ const info = analyzeJSON(parsed); $('size').textContent = bytesOf(rawArea.value)+' bytes'; $('keyCount').textContent = info.keys; $('arrayCount').textContent = info.arrays; }
     else { $('size').textContent = rawArea.value.length+' bytes'; $('keyCount').textContent='—'; $('arrayCount').textContent='—'; }
 
-    // set render function for tabs
-    window._lastParsed = parsed || text;
-    window._render = ()=>{ renderMode(parsed || text); };
-    renderMode(parsed || text);
+    // store last response
+    window._lastParsed = parsed;
+    window._lastRawText = text;
+
+    // pick best view automatically and set UI accordingly (this happens on each response)
+    const best = pickBestView(parsed);
+    window._autoPickedView = best;
+    activeView = 'auto';             // keep active view as 'auto' by default, so user sees auto-picked view
+    setActiveTab('auto');
+    // Render using the auto-picked best view (renderModeFromLast will map 'auto' -> best)
+    renderModeFromLast();
   }
 
   // attach
   sendBtn.addEventListener('click', send);
-  clearBtn.addEventListener('click', ()=>{ rawArea.value=''; resultArea.innerHTML=''; respHeaders.textContent='—'; timing.textContent='—'; statusPill.textContent='—'; rowsPill.textContent='—'; $('size').textContent='—'; $('keyCount').textContent='—'; $('arrayCount').textContent='—'; });
+  clearBtn.addEventListener('click', ()=>{ rawArea.value=''; resultArea.innerHTML=''; respHeaders.textContent='—'; timing.textContent='—'; if(statusPill) statusPill.textContent='—'; rowsPill.textContent='—'; $('size').textContent='—'; $('keyCount').textContent='—'; $('arrayCount').textContent='—'; window._lastParsed = null; window._lastRawText = ''; });
 
   copyRaw.addEventListener('click', ()=> navigator.clipboard.writeText(rawArea.value).then(()=> copyRaw.textContent='Copied' , ()=>{}));
   downloadRaw.addEventListener('click', ()=>{ const blob=new Blob([rawArea.value],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='response.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); });
@@ -409,6 +701,81 @@
   // set initial values
   loadCurl.click();
 
+  // --- New feature: hidden IP reveal (public + private) ---
+  // Fetch public IP using ipify, fallback friendly message if blocked
+  async function getPublicIP(timeout = 4000){
+    const controller = new AbortController();
+    const id = setTimeout(()=>controller.abort(), timeout);
+    try{
+      const res = await fetch('https://api.ipify.org?format=json', {signal: controller.signal});
+      clearTimeout(id);
+      if(!res.ok) throw new Error('Failed');
+      const j = await res.json();
+      return j.ip || '—';
+    }catch(e){
+      return 'Unavailable';
+    }
+  }
+
+  // Attempt to discover local/private IPs via WebRTC (may be blocked by browsers / show mDNS names)
+  function getLocalIPs(timeout = 2000){
+    return new Promise((resolve)=>{
+      const ips = new Set();
+      let pc;
+      try{
+        const RTCPeerConnection = window.RTCPeerConnection || window.webkitRTCPeerConnection || window.mozRTCPeerConnection;
+        if(!RTCPeerConnection){ resolve([]); return; }
+        pc = new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+        // create a bogus data channel
+        try{ pc.createDataChannel(''); } catch(e) {}
+        pc.onicecandidate = (evt)=>{
+          if(!evt || !evt.candidate) return;
+          const c = evt.candidate.candidate || '';
+          const re = /([0-9]{1,3}(?:\.[0-9]{1,3}){3})/g;
+          let m;
+          while((m = re.exec(c)) !== null){
+            const ip = m[1];
+            ips.add(ip);
+          }
+        };
+        pc.createOffer().then(offer=> pc.setLocalDescription(offer)).catch(()=>{});
+        // wait for candidates or timeout
+        setTimeout(()=>{
+          try{ pc.close(); }catch(_){ }
+          resolve(Array.from(ips));
+        }, timeout);
+      }catch(e){
+        try{ if(pc) pc.close(); }catch(_){}
+        resolve([]);
+      }
+    });
+  }
+
+  // Show panel and populate
+  async function openIPPanel(){
+    ipPanel.style.display = 'block'; ipPanel.setAttribute('aria-hidden','false');
+    publicIPEl.textContent = 'Checking…'; localIPsEl.textContent = 'Checking…';
+    const pub = await getPublicIP();
+    publicIPEl.textContent = pub;
+    const locals = await getLocalIPs();
+    if(locals && locals.length) localIPsEl.textContent = locals.join(', ');
+    else localIPsEl.textContent = 'Not available (blocked by browser)';
+  }
+
+  secretIPBtn.addEventListener('click', (e)=>{ openIPPanel(); });
+  closeIP.addEventListener('click', ()=>{ ipPanel.style.display='none'; ipPanel.setAttribute('aria-hidden','true'); });
+
+  copyIPsBtn.addEventListener('click', ()=>{
+    const pub = publicIPEl.textContent || '—'; const locals = localIPsEl.textContent || '—';
+    const text = `Public IP: ${pub}
+Local IPs: ${locals}`;
+    navigator.clipboard.writeText(text).then(()=>{ copyIPsBtn.textContent='Copied'; setTimeout(()=>copyIPsBtn.textContent='Copy',900); });
+  });
+
+  // keyboard shortcut: Ctrl+Shift+I to reveal (hidden)
+  document.addEventListener('keydown',(e)=>{ if(e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i')){ e.preventDefault(); secretIPBtn.click(); } });
+
+  // End of script
 </script>
 </body>
 </html>
