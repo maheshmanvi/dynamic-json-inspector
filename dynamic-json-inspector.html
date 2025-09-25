@@ -5,63 +5,123 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Dynamic JSON Inspector</title>
   <style>
-    :root{--bg:#0f1724;--card:#0b1220;--muted:#94a3b8;--accent:#60a5fa}
+    :root{
+      --bg:#f6f8fb;--panel:#ffffff;--muted:#64748b;--accent:#2563eb;--accent-2:#7c3aed;--glass:rgba(15,23,42,0.04);
+      --focus: #e6f0ff;--success:#16a34a;--danger:#ef4444;--card-soft:#f8fafc;
+    }
+    [data-theme='dark']{
+      --bg:#081026;--panel:#071027;--muted:#9aa7bd;--accent:#60a5fa;--accent-2:#9f7aea;--glass:rgba(255,255,255,0.03);
+      --focus: rgba(96,165,250,0.07);--success:#34d399;--danger:#fb7185;--card-soft:#07172a;
+    }
     *{box-sizing:border-box}
-    body{font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;margin:16px;background:#f6f8fb;color:#0b1220}
+    html,body{height:100%}
+    body{font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;margin:0;background:linear-gradient(180deg,var(--bg), #ffffff 60%);color:var(--panel);padding:18px}
     .wrap{max-width:1100px;margin:0 auto}
-    h1{font-size:20px;margin:0 0 12px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+    h1{font-size:18px;margin:0;color:var(--panel)}
+    .subtitle{font-size:13px;color:var(--muted)}
+
+    .topbar{display:flex;gap:10px;align-items:center}
+    .btn{background:var(--accent);color:white;padding:8px 12px;border-radius:10px;border:none;cursor:pointer;font-weight:600}
+    .ghost{background:transparent;border:1px solid rgba(0,0,0,0.08);color:var(--panel);padding:8px;border-radius:10px}
+    .card{background:var(--card-soft);border-radius:12px;padding:14px;box-shadow:0 6px 20px var(--glass)}
+
     .grid{display:grid;grid-template-columns:1fr 420px;gap:16px}
-    .card{background:white;border-radius:10px;padding:14px;box-shadow:0 6px 18px rgba(16,24,40,0.06)}
+    @media (max-width:920px){ .grid{grid-template-columns:1fr} }
+
     label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
-    input[type=text], textarea, select{width:100%;padding:10px;border:1px solid #e6edf3;border-radius:8px;font-family:monospace;font-size:13px}
+    input[type=text], textarea, select{width:100%;padding:10px;border:1px solid rgba(0,0,0,0.06);border-radius:10px;font-family:monospace;font-size:13px;background:transparent;color:var(--panel)}
     textarea{min-height:120px;resize:vertical}
     .row{display:flex;gap:8px}
-    .btn{background:var(--accent);color:white;padding:10px 12px;border-radius:8px;border:none;cursor:pointer}
-    .btn-ghost{background:transparent;border:1px solid #e6edf3;color:#0b1220}
-    .meta{font-size:13px;color:#475569;margin-top:8px}
+    .meta{font-size:13px;color:var(--muted);margin-top:10px;display:flex;gap:10px;flex-wrap:wrap}
     .small{font-size:12px;color:var(--muted)}
     .result-area{margin-top:12px}
-    table{width:100%;border-collapse:collapse;font-size:13px}
-    th, td{border:1px solid #eef2f6;padding:8px;text-align:left}
-    th{background:#fbfdff}
-    pre{white-space:pre-wrap;word-wrap:break-word}
+
+    table{width:100%;border-collapse:collapse;font-size:13px;background:transparent}
+    th, td{border:1px solid rgba(0,0,0,0.06);padding:8px;text-align:left;background:transparent;color:var(--panel)}
+    th{background:rgba(255,255,255,0.03);font-weight:700}
+    pre{white-space:pre-wrap;word-wrap:break-word;margin:0;font-family:monospace}
+
     .toolbar{display:flex;gap:8px;align-items:center}
-    .copy-btn{cursor:pointer;border:none;background:#eef2ff;padding:6px;border-radius:6px}
-    .status-success{color:green;font-weight:600}
-    .status-error{color:#e11d48;font-weight:600}
+    .copy-btn{cursor:pointer;border:none;background:transparent;padding:6px;border-radius:8px;color:var(--muted)}
+    .status-success{color:var(--success);font-weight:700}
+    .status-error{color:var(--danger);font-weight:700}
     .flex{display:flex;gap:8px;align-items:center}
-    .pill{background:#f1f5f9;padding:6px 8px;border-radius:999px;font-size:12px}
-    .headers{font-family:monospace;font-size:12px;background:#fbfcfe;padding:10px;border-radius:8px}
+
+    .pill{background:transparent;padding:6px 10px;border-radius:999px;font-size:12px;border:1px solid rgba(0,0,0,0.04);color:var(--muted)}
+    .headers{font-family:monospace;font-size:12px;background:transparent;padding:10px;border-radius:8px}
+
+    /* result tabs */
+    .tabs{display:flex;gap:8px;margin-bottom:10px}
+    .tab{padding:8px 10px;border-radius:8px;background:transparent;border:1px solid transparent;color:var(--muted);cursor:pointer}
+    .tab.active{background:var(--focus);color:var(--panel);border-color:rgba(0,0,0,0.06)}
+
+    /* JSON tree */
+    .jtree{font-family:monospace;font-size:13px;color:var(--panel)}
+    details{margin:4px 0;padding:6px;border-radius:6px}
+    details[open]{background:rgba(0,0,0,0.02)}
+
+    /* responsive tweaks */
+    .controls{display:flex;gap:8px;align-items:center}
     .muted{color:var(--muted)}
+
+    /* focus / layers */
+    .panel-accent{background:linear-gradient(90deg, rgba(96,165,250,0.06), rgba(124,58,237,0.04));padding:10px;border-radius:10px}
+
+    .summary{display:flex;gap:12px;flex-wrap:wrap}
+    .stat{background:transparent;padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.04);min-width:120px}
+
+    .file-row{display:flex;gap:8px;align-items:center}
+    .copy-icon{font-size:12px;padding:6px;border-radius:6px;border:1px solid rgba(0,0,0,0.06);cursor:pointer;background:transparent}
+
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1>Dynamic JSON Inspector — Request & Response Explorer</h1>
-    <div class="grid">
-      <div class="card">
-        <label>Endpoint (editable)</label>
-        <input id="endpoint" type="text" value="http://127.0.0.1:8002/api/v1/query/ask" />
+    <header>
+      <div>
+        <h1>Dynamic JSON Inspector</h1>
+        <div class="subtitle">Visually inspect API responses — table, tree, key/value or raw. Mobile-friendly & theme-aware.</div>
+      </div>
 
-        <div style="display:flex;gap:8px;margin-top:10px">
+      <div class="topbar">
+        <button id="themeToggle" class="ghost" title="Toggle theme">Theme</button>
+        <button id="downloadRawTop" class="btn">Download Response</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- left: request builder + results -->
+      <section class="card" style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;gap:10px;align-items:center;justify-content:space-between">
           <div style="flex:1">
-            <label>HTTP Method</label>
-            <select id="method"><option>POST</option><option>GET</option><option>PUT</option><option>DELETE</option></select>
+            <label>Endpoint</label>
+            <input id="endpoint" type="text" value="http://127.0.0.1:8002/api/v1/query/ask" />
           </div>
-          <div style="width:140px">
-            <label>Content-Type</label>
-            <select id="contentType"><option>application/json</option><option>application/x-www-form-urlencoded</option></select>
+          <div style="width:120px">
+            <label>Method</label>
+            <select id="method"><option>POST</option><option>GET</option><option>PUT</option><option>DELETE</option></select>
           </div>
         </div>
 
-        <label style="margin-top:10px">Headers (JSON) — editable</label>
-        <textarea id="headers" rows="3">{
+        <div style="display:flex;gap:8px">
+          <div style="flex:1">
+            <label>Headers (JSON)</label>
+            <textarea id="headers" rows="3">{
   "accept": "application/json",
   "Content-Type": "application/json"
 }</textarea>
+          </div>
+          <div style="width:160px">
+            <label>Content-Type</label>
+            <select id="contentType"><option>application/json</option><option>multipart/form-data</option><option>text/plain</option><option>application/x-www-form-urlencoded</option></select>
+            <div style="margin-top:8px" class="small muted">Enable file upload below if needed</div>
+          </div>
+        </div>
 
-        <label style="margin-top:10px">Request Body (JSON) — editable</label>
-        <textarea id="body">{
+        <div>
+          <label>Request Body (editable)</label>
+          <textarea id="body">{
   "organisation_id": "1",
   "database_id": 1,
   "user_query": "Show me top 10 selling products for last 5 years",
@@ -71,23 +131,48 @@
   "request_id": "request_002",
   "debug_prompt_trace": true
 }</textarea>
+        </div>
 
-        <div style="display:flex;gap:8px;margin-top:10px">
-          <button id="send" class="btn">Send Request</button>
-          <button id="loadCurl" class="btn-ghost">Load cURL</button>
-          <button id="clear" class="btn-ghost">Clear Response</button>
+        <div class="file-row">
+          <input type="checkbox" id="enableFile" /> <label for="enableFile" class="small">Load file into body (optional)</label>
+          <input id="fileInput" type="file" accept=".json,.txt" style="display:none" />
+          <button id="send" class="btn">Send</button>
+          <button id="loadCurl" class="ghost">Load cURL</button>
+          <button id="clear" class="ghost">Clear</button>
+          <button id="copyRequest" class="copy-icon" title="Copy request body">Copy</button>
         </div>
 
         <div class="meta">
-          <span class="pill">Time: <span id="timing">—</span></span>
-          <span style="margin-left:12px" class="pill">Status: <span id="status">—</span></span>
-          <span style="margin-left:12px" class="pill">Rows: <span id="rows">—</span></span>
+          <div class="pill">Time: <strong id="timing">—</strong></div>
+          <div class="pill">Status: <strong id="status">—</strong></div>
+          <div class="pill">Rows: <strong id="rows">—</strong></div>
         </div>
 
-        <div class="result-area" id="resultArea"></div>
-      </div>
+        <div class="panel-accent card" style="margin-top:6px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="small muted">Result View</div>
+              <div class="tabs" id="viewTabs">
+                <button class="tab active" data-view="auto">Auto</button>
+                <button class="tab" data-view="table">Table</button>
+                <button class="tab" data-view="tree">Tree</button>
+                <button class="tab" data-view="kv">Key/Value</button>
+                <button class="tab" data-view="raw">Raw</button>
+              </div>
+            </div>
+            <div class="summary">
+              <div class="stat">Size: <span id="size">—</span></div>
+              <div class="stat">Keys: <span id="keyCount">—</span></div>
+              <div class="stat">Arrays: <span id="arrayCount">—</span></div>
+            </div>
+          </div>
 
-      <div class="card">
+          <div id="resultArea" class="result-area"></div>
+        </div>
+      </section>
+
+      <!-- right: raw + headers -->
+      <aside class="card">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <div>
             <label>Raw Response (pretty JSON)</label>
@@ -96,7 +181,6 @@
           <div class="toolbar">
             <button id="copyRaw" class="copy-btn" title="Copy raw JSON">Copy</button>
             <button id="downloadRaw" class="copy-btn" title="Download JSON">Download</button>
-            <label style="font-size:12px;margin-left:6px">View:</label>
             <select id="viewMode"><option value="auto">Auto</option><option value="raw">Raw</option><option value="table">Table</option></select>
           </div>
         </div>
@@ -109,17 +193,25 @@
           <label class="small muted">Response Headers</label>
           <pre id="respHeaders" class="headers">—</pre>
         </div>
+      </aside>
+    </main>
 
-      </div>
-    </div>
-
-    <div style="margin-top:18px;font-size:13px;color:#334155">
-      Tips: Edit the endpoint, headers and body. Click <strong>Load cURL</strong> to populate fields from the example cURL. Use <strong>View: Table</strong> to force a table view. The app will automatically build a table when the response contains <code>resultSet.rows</code> or when the response is an array of objects.
-    </div>
+    <footer style="margin-top:18px;color:var(--muted);font-size:13px">Tip: Click any table cell to copy; use Tree view to explore deeply nested JSON. Theme follows system by default.</footer>
   </div>
 
 <script>
+  const doc = document.documentElement;
   const $ = id => document.getElementById(id);
+
+  // Theme: follow system by default
+  const themeToggle = $('themeToggle');
+  const saved = localStorage.getItem('theme');
+  function applyTheme(t){ doc.setAttribute('data-theme', t); localStorage.setItem('theme', t); themeToggle.textContent = t==='dark' ? 'Dark' : 'Light'; }
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if(saved) applyTheme(saved); else applyTheme(prefersDark ? 'dark' : 'light');
+  themeToggle.addEventListener('click', ()=> applyTheme(doc.getAttribute('data-theme')==='dark' ? 'light' : 'dark'));
+
+  // elements
   const endpoint = $('endpoint');
   const headersInput = $('headers');
   const bodyInput = $('body');
@@ -135,188 +227,172 @@
   const viewMode = $('viewMode');
   const loadCurl = $('loadCurl');
   const clearBtn = $('clear');
+  const fileToggle = $('enableFile');
+  const fileInput = $('fileInput');
+  const copyRequest = $('copyRequest');
+  const downloadRawTop = $('downloadRawTop');
 
-  function safeParseJSON(str){
-    try{ return JSON.parse(str); }catch(e){ return null; }
-  }
+  const viewTabs = document.getElementById('viewTabs');
+  let activeView = 'auto';
+  viewTabs.addEventListener('click', (e)=>{
+    const btn = e.target.closest('button'); if(!btn) return;
+    [...viewTabs.querySelectorAll('.tab')].forEach(t=>t.classList.remove('active'));
+    btn.classList.add('active'); activeView = btn.dataset.view; renderMode();
+  });
 
+  function safeParseJSON(str){ try{ return JSON.parse(str); }catch(e){ return null; } }
   function pretty(obj){ try{ return JSON.stringify(obj,null,2);}catch(e){ return String(obj); } }
+  function bytesOf(s){ return new Blob([s]).size; }
 
+  // file load into body (simple implementation)
+  fileToggle.addEventListener('change', ()=>{ fileInput.style.display = fileToggle.checked ? 'inline-block' : 'none'; });
+  fileInput.addEventListener('change', async (e)=>{
+    const f = e.target.files[0]; if(!f) return;
+    const txt = await f.text();
+    bodyInput.value = txt;
+    // if looks like json, set content-type
+    try{ JSON.parse(txt); document.querySelector('#contentType').value = 'application/json'; }catch(_){}
+  });
+
+  // small utility to build table
   function makeTableFromRows(columns, rows){
     const tbl = document.createElement('table');
-    const thead = document.createElement('thead');
-    const thRow = document.createElement('tr');
-    // if columns provided, use that order/labels
-    if(columns && columns.length){
-      columns.forEach(c=>{ const th = document.createElement('th'); th.textContent = c.name || c.key || c; thRow.appendChild(th); });
-    } else {
-      // derive from rows keys union
+    const thead = document.createElement('thead'); const thRow = document.createElement('tr');
+    if(columns && columns.length){ columns.forEach(c=>{ const th=document.createElement('th'); th.textContent = c.name||c.key||c; thRow.appendChild(th); }); }
+    else {
       const keys = Array.from(rows.reduce((s,r)=>{ Object.keys(r||{}).forEach(k=>s.add(k)); return s; }, new Set()));
       keys.forEach(k=>{ const th=document.createElement('th'); th.textContent=k; thRow.appendChild(th); });
     }
-    thead.appendChild(thRow);
-    tbl.appendChild(thead);
+    thead.appendChild(thRow); tbl.appendChild(thead);
     const tbody = document.createElement('tbody');
-    rows.forEach(r=>{
-      const tr = document.createElement('tr');
-      if(columns && columns.length){
-        columns.forEach(c=>{ const td=document.createElement('td'); let v = r[c.key] ?? r[c.name] ?? '' ; td.textContent = (v===null||v===undefined)?'':v; tr.appendChild(td); });
-      } else {
-        const keys = Array.from(rows.reduce((s,r)=>{ Object.keys(r||{}).forEach(k=>s.add(k)); return s; }, new Set()));
-        keys.forEach(k=>{ const td=document.createElement('td'); td.textContent = r[k] ?? ''; tr.appendChild(td); });
+    rows.forEach(r=>{ const tr=document.createElement('tr'); if(columns && columns.length){ columns.forEach(c=>{ const td=document.createElement('td'); td.textContent = r[c.key] ?? r[c.name] ?? ''; tr.appendChild(td); }); } else { const keys = Array.from(rows.reduce((s,r)=>{ Object.keys(r||{}).forEach(k=>s.add(k)); return s; }, new Set())); keys.forEach(k=>{ const td=document.createElement('td'); td.textContent = r[k] ?? ''; tr.appendChild(td); }); } tbody.appendChild(tr); }); tbl.appendChild(tbody); return tbl; }
+
+  // json tree using details/summary
+  function makeTree(obj){
+    const root = document.createElement('div'); root.className='jtree';
+    function walk(node, parent){
+      if(typeof node !== 'object' || node === null){ const span = document.createElement('span'); span.textContent = String(node); parent.appendChild(span); return; }
+      if(Array.isArray(node)){
+        const d = document.createElement('details'); const s = document.createElement('summary'); s.textContent = `Array(${node.length})`; d.appendChild(s);
+        node.forEach((it,i)=>{ const child = document.createElement('div'); child.style.paddingLeft='12px'; const sub = document.createElement('div'); sub.style.margin='6px 0'; sub.appendChild(document.createTextNode(i+': ')); walk(it, sub); child.appendChild(sub); d.appendChild(child); });
+        parent.appendChild(d); return;
       }
-      tbody.appendChild(tr);
-    });
-    tbl.appendChild(tbody);
-    return tbl;
+      const d = document.createElement('details'); const s = document.createElement('summary'); s.textContent = 'Object'; d.appendChild(s);
+      Object.keys(node).forEach(k=>{
+        const row = document.createElement('div'); row.style.paddingLeft='12px'; row.style.margin='6px 0';
+        const key = document.createElement('strong'); key.textContent = k+': '; row.appendChild(key);
+        walk(node[k], row);
+        d.appendChild(row);
+      });
+      parent.appendChild(d);
+    }
+    walk(obj, root); return root;
+  }
+
+  function analyzeJSON(o){
+    let keys=0, arrays=0;
+    function walk(v){
+      if(Array.isArray(v)){ arrays++; v.forEach(walk); }
+      else if(v && typeof v==='object'){ keys += Object.keys(v).length; Object.values(v).forEach(walk); }
+    }
+    walk(o); return {keys, arrays};
   }
 
   function renderStructured(responseObj){
     resultArea.innerHTML = '';
-    if(!responseObj){ resultArea.textContent = 'No structured view available.'; return; }
+    if(!responseObj){ resultArea.textContent='No structured view available.'; return; }
 
-    // If response has resultSet.rows -> build table using columns
+    // resultSet.rows
     if(responseObj.resultSet && Array.isArray(responseObj.resultSet.rows)){
-      const h = document.createElement('div'); h.innerHTML = '<strong>Result Set</strong>';
-      resultArea.appendChild(h);
-      const table = makeTableFromRows(responseObj.resultSet.columns || [], responseObj.resultSet.rows || []);
-      resultArea.appendChild(table);
-      rowsPill.textContent = (responseObj.total_rows !== undefined) ? responseObj.total_rows : (responseObj.resultSet.rows.length);
+      const title = document.createElement('div'); title.innerHTML = '<strong>Result Set</strong>'; resultArea.appendChild(title);
+      resultArea.appendChild(makeTableFromRows(responseObj.resultSet.columns||[], responseObj.resultSet.rows));
+      rowsPill.textContent = responseObj.total_rows ?? responseObj.resultSet.rows.length;
       return;
     }
 
-    // If response is array
     if(Array.isArray(responseObj)){
-      resultArea.appendChild(makeTableFromRows(null, responseObj));
-      rowsPill.textContent = responseObj.length;
-      return;
+      resultArea.appendChild(makeTableFromRows(null, responseObj)); rowsPill.textContent = responseObj.length; return;
     }
 
-    // If response has a top-level array value (try common keys)
     const maybeArray = Object.keys(responseObj).find(k=>Array.isArray(responseObj[k]));
-    if(maybeArray){
-      const arr = responseObj[maybeArray];
-      resultArea.appendChild(document.createElement('div')).textContent = 'Detected array at key: ' + maybeArray;
-      resultArea.appendChild(makeTableFromRows(null, arr));
-      rowsPill.textContent = arr.length;
-      return;
-    }
+    if(maybeArray){ const arr = responseObj[maybeArray]; resultArea.appendChild(document.createElement('div')).textContent = 'Detected array at key: '+maybeArray; resultArea.appendChild(makeTableFromRows(null,arr)); rowsPill.textContent = arr.length; return; }
 
-    // Otherwise render key/value pairs
-    const table = document.createElement('table');
-    const tbody = document.createElement('tbody');
+    // fallback: key/value table
+    const table = document.createElement('table'); const tbody = document.createElement('tbody');
     Object.keys(responseObj).forEach(k=>{
-      const tr = document.createElement('tr');
-      const tdK = document.createElement('th'); tdK.textContent = k; tdK.style.width='30%';
-      const tdV = document.createElement('td');
-      const v = responseObj[k];
-      if(typeof v === 'object') tdV.innerHTML = '<pre style="margin:0">'+escapeHtml(pretty(v))+'</pre>';
-      else tdV.textContent = String(v);
-      tr.appendChild(tdK); tr.appendChild(tdV); tbody.appendChild(tr);
-    });
-    table.appendChild(tbody);
-    resultArea.appendChild(table);
+      const tr=document.createElement('tr'); const th=document.createElement('th'); th.textContent=k; th.style.width='35%'; const td=document.createElement('td'); const v=responseObj[k]; if(typeof v==='object') td.appendChild(makeTree(v)); else td.textContent=String(v); tr.appendChild(th); tr.appendChild(td); tbody.appendChild(tr);
+    }); table.appendChild(tbody); resultArea.appendChild(table);
   }
 
-  function escapeHtml(s){ return s.replace(/&/g, '&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function renderMode(parsed){
+    resultArea.innerHTML='';
+    if(!parsed){ resultArea.textContent='No response to render'; return; }
+    const vm = activeView || viewMode.value;
+    if(vm==='raw'){
+      resultArea.appendChild(document.createElement('pre')).textContent = pretty(parsed);
+    } else if(vm==='table'){
+      renderStructured(parsed);
+    } else if(vm==='tree'){
+      resultArea.appendChild(makeTree(parsed));
+    } else if(vm==='kv'){
+      renderStructured(parsed);
+    } else { // auto
+      // prefer table if rows or array
+      if(parsed.resultSet && Array.isArray(parsed.resultSet.rows) || Array.isArray(parsed) || Object.keys(parsed||{}).some(k=>Array.isArray(parsed[k]))) renderStructured(parsed);
+      else resultArea.appendChild(makeTree(parsed));
+    }
+  }
+
+  function renderMode(){ /* placeholder overwritten after fetch */ }
 
   async function send(){
-    resultArea.innerHTML = '';
-    rawArea.value = '';
-    respHeaders.textContent = '—';
-    rowsPill.textContent = '—';
-    statusPill.textContent = '—';
-    timing.textContent = '—';
-
-    const url = endpoint.value.trim();
-    const method = $('method').value;
-    const ct = $('contentType').value;
-
+    resultArea.innerHTML=''; rawArea.value=''; respHeaders.textContent='—'; rowsPill.textContent='—'; statusPill.textContent='—'; timing.textContent='—';
+    const url = endpoint.value.trim(); const method = $('method').value; const ct = $('contentType').value;
     let hdrs = safeParseJSON(headersInput.value) || {};
-    // ensure content-type set
     hdrs['Content-Type'] = hdrs['Content-Type'] || ct;
 
-    let bodyText = bodyInput.value;
-    let bodyObj = null;
+    let bodyObj = null; let bodyText = bodyInput.value;
+    if(fileToggle.checked && fileInput.files[0]){ bodyText = await fileInput.files[0].text(); }
     if(method !== 'GET' && method !== 'DELETE'){
-      bodyObj = safeParseJSON(bodyText);
-      if(bodyObj === null){
-        alert('Request body is not valid JSON.');
-        return;
-      }
+      // if contentType is application/json, validate
+      if(ct.includes('json')){ bodyObj = safeParseJSON(bodyText); if(bodyObj===null){ if(bodyText.trim()==='') bodyObj = {}; else { alert('Request body is not valid JSON.'); return; } } }
     }
 
-    // prepare fetch options
     const opts = { method, headers: hdrs };
-    if(bodyObj !== null) opts.body = JSON.stringify(bodyObj);
+    if(bodyObj !== null) opts.body = JSON.stringify(bodyObj); else if(method!=='GET' && method!=='DELETE' && bodyText) opts.body = bodyText;
 
-    const t0 = performance.now();
-    let res, text;
-    try{
-      res = await fetch(url, opts);
-      text = await res.text();
-    }catch(err){
-      const t1 = (performance.now()-t0).toFixed(2) + ' ms';
-      timing.textContent = t1;
-      statusPill.innerHTML = '<span class="status-error">Network Error</span>';
-      rawArea.value = String(err);
-      return;
-    }
-    const t1 = (performance.now()-t0).toFixed(2) + ' ms';
-    timing.textContent = t1;
+    const t0 = performance.now(); let res, text;
+    try{ res = await fetch(url, opts); text = await res.text(); }catch(err){ const t1=(performance.now()-t0).toFixed(2)+' ms'; timing.textContent=t1; statusPill.innerHTML = '<span class="status-error">Network Error</span>'; rawArea.value = String(err); return; }
+    const t1 = (performance.now()-t0).toFixed(2)+' ms'; timing.textContent=t1;
 
-    // show headers
-    try{
-      const headerObj = {};
-      for(const pair of res.headers.entries()) headerObj[pair[0]] = pair[1];
-      respHeaders.textContent = pretty(headerObj);
-    }catch(e){ respHeaders.textContent = String(e); }
+    // headers
+    try{ const headerObj = {}; for(const pair of res.headers.entries()) headerObj[pair[0]] = pair[1]; respHeaders.textContent = pretty(headerObj); }catch(e){ respHeaders.textContent=String(e); }
 
-    // try parse JSON
-    let parsed = null;
-    try{ parsed = JSON.parse(text); }catch(e){ parsed = null; }
-
+    let parsed = null; try{ parsed = JSON.parse(text); }catch(e){ parsed = null; }
     rawArea.value = parsed ? pretty(parsed) : text;
 
-    if(res.ok){
-      statusPill.innerHTML = '<span class="status-success">' + res.status + ' OK</span>';
-    } else {
-      statusPill.innerHTML = '<span class="status-error">' + res.status + ' ' + res.statusText + '</span>';
-    }
+    if(res.ok) statusPill.innerHTML = '<span class="status-success">'+res.status+' OK</span>'; else statusPill.innerHTML = '<span class="status-error">'+res.status+' '+res.statusText+'</span>';
 
-    // decide view
-    const vm = viewMode.value;
-    if(vm === 'raw'){
-      // only raw
-    } else if(vm === 'table'){
-      renderStructured(parsed || text);
-    } else { // auto
-      // if parsed and has resultSet.rows or is array -> structured
-      if(parsed && (parsed.resultSet && Array.isArray(parsed.resultSet.rows) || Array.isArray(parsed) || Object.keys(parsed||{}).some(k=>Array.isArray(parsed[k])))){
-        renderStructured(parsed);
-      } else if(parsed){
-        // render key-value
-        renderStructured(parsed);
-      }
-    }
+    // metadata
+    if(parsed){ const info = analyzeJSON(parsed); $('size').textContent = bytesOf(rawArea.value)+' bytes'; $('keyCount').textContent = info.keys; $('arrayCount').textContent = info.arrays; }
+    else { $('size').textContent = rawArea.value.length+' bytes'; $('keyCount').textContent='—'; $('arrayCount').textContent='—'; }
 
+    // set render function for tabs
+    window._lastParsed = parsed || text;
+    window._render = ()=>{ renderMode(parsed || text); };
+    renderMode(parsed || text);
   }
 
+  // attach
   sendBtn.addEventListener('click', send);
+  clearBtn.addEventListener('click', ()=>{ rawArea.value=''; resultArea.innerHTML=''; respHeaders.textContent='—'; timing.textContent='—'; statusPill.textContent='—'; rowsPill.textContent='—'; $('size').textContent='—'; $('keyCount').textContent='—'; $('arrayCount').textContent='—'; });
 
-  copyRaw.addEventListener('click', ()=>{ navigator.clipboard.writeText(rawArea.value).then(()=>{ copyRaw.textContent = 'Copied'; setTimeout(()=>copyRaw.textContent='Copy',800); }); });
-  downloadRaw.addEventListener('click', ()=>{
-    const blob = new Blob([rawArea.value], {type:'application/json'});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = 'response.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-  });
+  copyRaw.addEventListener('click', ()=> navigator.clipboard.writeText(rawArea.value).then(()=> copyRaw.textContent='Copied' , ()=>{}));
+  downloadRaw.addEventListener('click', ()=>{ const blob=new Blob([rawArea.value],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='response.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); });
+  downloadRawTop.addEventListener('click', ()=> downloadRaw.click());
+  copyRequest.addEventListener('click', ()=> navigator.clipboard.writeText(bodyInput.value).then(()=> copyRequest.textContent='Copied' ));
 
-  loadCurl.addEventListener('click', ()=>{
-    // populate fields from the sample cURL provided by the user
-    endpoint.value = 'http://127.0.0.1:8002/api/v1/query/ask';
-    $('method').value = 'POST';
-    headersInput.value = JSON.stringify({accept:'application/json','Content-Type':'application/json'},null,2);
-    bodyInput.value = `{
+  loadCurl.addEventListener('click', ()=>{ endpoint.value='http://127.0.0.1:8002/api/v1/query/ask'; $('method').value='POST'; headersInput.value = JSON.stringify({accept:'application/json','Content-Type':'application/json'},null,2); bodyInput.value = `{
   "organisation_id": "1",
   "database_id": 1,
   "user_query": "Show me top 10 selling products for last 5 years",
@@ -325,27 +401,14 @@
   "session_id": "session_002",
   "request_id": "request_002",
   "debug_prompt_trace": true
-}`;
-  });
+}`; });
 
-  clearBtn.addEventListener('click', ()=>{ rawArea.value=''; resultArea.innerHTML=''; respHeaders.textContent='—'; timing.textContent='—'; statusPill.textContent='—'; rowsPill.textContent='—'; });
+  // copy table cell
+  document.addEventListener('click',(e)=>{ const el=e.target; if(el.tagName==='TD' || el.tagName==='TH' || el.classList.contains('jtree')){ const txt = el.textContent || ''; if(!txt) return; navigator.clipboard.writeText(txt).then(()=>{ const old=el.style.outline; el.style.outline='2px solid rgba(96,165,250,0.6)'; setTimeout(()=>el.style.outline=old,500); }); } });
 
-  // allow clicking an individual table cell to copy value
-  document.addEventListener('click', (e)=>{
-    const el = e.target;
-    if(el.tagName === 'TD' || el.tagName === 'TH'){
-      const txt = el.textContent || '';
-      if(!txt) return;
-      navigator.clipboard.writeText(txt).then(()=>{
-        const old = el.style.outline;
-        el.style.outline = '2px solid rgba(96,165,250,0.6)';
-        setTimeout(()=> el.style.outline = old, 700);
-      });
-    }
-  });
-
-  // initialize
+  // set initial values
   loadCurl.click();
+
 </script>
 </body>
 </html>
